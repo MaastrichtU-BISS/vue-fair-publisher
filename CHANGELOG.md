@@ -8,6 +8,24 @@ While the version is 0.x, minor releases may contain breaking changes.
 
 ## [Unreleased]
 
+### Added
+
+- A Model trained on a Dataset imported from elsewhere can be published
+  citing the Dataset's source (BAIGLE #243; needs fair-publishing with
+  `dataset_source_doi_possible`). `TrainingDatasetRef` gains an optional
+  `source` (`{ name, url, doi }`), `PublishRequest` an optional
+  `proceed_without_dataset_doi`, `Publication` `related_dataset_url`, and
+  `PublishingErrorCode` `dataset_source_doi_possible`.
+  - `PublishWizard` warns that such a Dataset may already have a DOI at its
+    source, links it (https only), and offers **Proceed anyway** or
+    **Publish the Dataset here first**. Proceeding opens the details, notes
+    that the record will cite the source, and sends the flag with the preview
+    and the publish. A Dataset without a source still has to be published first.
+  - The `dataset_source_doi_possible` refusal shows the source and both
+    choices.
+  - `PublicationRegistry` links a Model's training Dataset by its source page
+    when the record cites no DOI.
+
 ## [0.1.0] - 2026-11-06
 
 ### Added

@@ -24,6 +24,26 @@
       </button>
     </template>
 
+    <template v-else-if="refusal.code === 'dataset_source_doi_possible'">
+      <p v-if="sourceLink || sourceDoi">
+        Its source:
+        <a v-if="sourceDoi" :href="doiUrl(sourceDoi)" target="_blank" rel="noopener noreferrer">DOI {{ sourceDoi }}</a>
+        <template v-if="sourceDoi && sourceLink"> · </template>
+        <a v-if="sourceLink" :href="sourceLink" target="_blank" rel="noopener noreferrer">{{ sourceLink }}</a>
+      </p>
+      <div class="vfp-row">
+        <button type="button" class="vfp-btn vfp-btn-primary" @click="$emit('proceed')">Proceed anyway</button>
+        <button
+          v-if="refusal.training_dataset"
+          type="button"
+          class="vfp-btn vfp-btn-secondary"
+          @click="$emit('switch', refusal.training_dataset)"
+        >
+          Publish the Dataset here first
+        </button>
+      </div>
+    </template>
+
     <p v-else-if="refusal.code === 'token_required'">Connect your token below, then publish again.</p>
     <p v-else-if="refusal.code === 'attestation_required'">Confirm the highlighted statements, then publish again.</p>
     <p v-else-if="refusal.code === 'already_published'">Find it in the list of publications on this platform.</p>
@@ -33,10 +53,18 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { doiUrl, httpsUrl } from '../labels'
 import type { PublishingError } from '../types'
 
 const props = defineProps<{ refusal: PublishingError }>()
-defineEmits<{ switch: [dataset: { id: string; title: string }] }>()
+defineEmits<{
+  switch: [dataset: { id: string; title: string }]
+  /** dataset_source_doi_possible: publish citing the Dataset's source. */
+  proceed: []
+}>()
+
+const sourceLink = computed(() => httpsUrl(props.refusal.training_dataset?.source?.url))
+const sourceDoi = computed(() => props.refusal.training_dataset?.source?.doi || null)
 
 const detail = computed(() => {
   const d = props.refusal.detail

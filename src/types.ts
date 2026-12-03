@@ -57,10 +57,23 @@ export interface LegalFields {
   ecli: string | null
 }
 
+/** Where a Dataset imported from elsewhere came from, as the host knows it. */
+export interface DatasetSource {
+  /** e.g. "Hugging Face" */
+  name: string
+  /** The Dataset's https page at its source. */
+  url: string | null
+  /** Its DOI at the source, when known. */
+  doi?: string | null
+}
+
 export interface TrainingDatasetRef {
   id: string
   title: string
+  /** The Dataset's DOI on this platform. */
   doi: string | null
+  /** Present when the Dataset was imported from elsewhere: it may already have a DOI there. */
+  source?: DatasetSource
 }
 
 export interface Artefact {
@@ -114,6 +127,8 @@ export interface PublishRequest {
   access_conditions?: string
   card: { text: string; approved: boolean }
   attestation: Attestation
+  /** Models only: publish citing the training Dataset's source when it has no DOI here (dataset_source_doi_possible). */
+  proceed_without_dataset_doi?: boolean
 }
 
 export interface CardDraft {
@@ -145,6 +160,8 @@ export interface Publication {
   access: AccessLevel
   license: string
   related_dataset_doi: string | null
+  /** The source page a Model cites for a training Dataset imported from elsewhere. */
+  related_dataset_url: string | null
   published_at: string
   mine: boolean
 }
@@ -161,6 +178,7 @@ export type PublishingErrorCode =
   | 'access_conditions_required'
   | 'card_not_approved'
   | 'dataset_doi_required'
+  | 'dataset_source_doi_possible'
   | 'already_published'
   | 'round_trip_failed'
   | 'repository_failed'
@@ -173,8 +191,8 @@ export interface PublishingError extends Error {
   code?: PublishingErrorCode | string
   /** attestation_required / missing_fields: the attestation keys or metadata fields. */
   missing?: string[]
-  /** dataset_doi_required: the Dataset to publish first. */
-  training_dataset?: { id: string; title: string }
+  /** dataset_doi_required: the Dataset to publish first; dataset_source_doi_possible: also its source. */
+  training_dataset?: { id: string; title: string; source?: DatasetSource }
   /** round_trip_failed: what did not match. */
   detail?: unknown
   [extra: string]: unknown

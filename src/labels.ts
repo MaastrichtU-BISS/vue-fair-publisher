@@ -18,6 +18,16 @@ export function licenseTitle(config: PublishingConfig | null, id: string): strin
   return config?.licenses.find((l) => l.id === id)?.title ?? id
 }
 
+/** The URL, if it is an https link; otherwise null, so it is never rendered as a link. */
+export function httpsUrl(url: string | null | undefined): string | null {
+  if (!url) return null
+  try {
+    return new URL(url).protocol === 'https:' ? url : null
+  } catch {
+    return null
+  }
+}
+
 export function doiUrl(doi: string): string {
   return `https://doi.org/${doi}`
 }

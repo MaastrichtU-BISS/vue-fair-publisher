@@ -46,6 +46,29 @@
         <button type="button" class="vfp-btn vfp-btn-primary" @click="switchTo(blockedByDataset)">Publish the Dataset first</button>
       </div>
 
+      <!-- A Model whose training Dataset was imported and may have a DOI at its source -->
+      <div v-else-if="sourcedDataset && !proceedWithoutDatasetDoi" class="vfp-alert vfp-alert-warning" role="status">
+        <p>
+          <strong>
+            This Model was trained on “{{ sourcedDataset.title }}”, imported from {{ sourcedDataset.source?.name || 'elsewhere' }}. It may
+            already have a DOI at its source.
+          </strong>
+        </p>
+        <p v-if="sourceLink || sourceDoi">
+          <a v-if="sourceDoi" :href="doiUrl(sourceDoi)" target="_blank" rel="noopener noreferrer">DOI {{ sourceDoi }}</a>
+          <template v-if="sourceDoi && sourceLink"> · </template>
+          <a v-if="sourceLink" :href="sourceLink" target="_blank" rel="noopener noreferrer">{{ sourceLink }}</a>
+        </p>
+        <p>
+          You can publish this Model citing the Dataset at its source, without uploading the Dataset again. Or publish the Dataset here
+          first, so the Model points to a DOI on this platform.
+        </p>
+        <div class="vfp-row">
+          <button type="button" class="vfp-btn vfp-btn-primary" @click="proceedAnyway">Proceed anyway</button>
+          <button type="button" class="vfp-btn vfp-btn-secondary" @click="switchTo(sourcedDataset)">Publish the Dataset here first</button>
+        </div>
+      </div>
+
       <!-- Published -------------------------------------------------------------- -->
       <div v-else-if="published" class="vfp-alert vfp-alert-success" role="status">
         <p><strong>Published.</strong> Your {{ KIND_LABEL[current.kind] }} now has a permanent DOI.</p>
@@ -66,6 +89,12 @@
           Trained on the Dataset “{{ current.training_dataset.title }}”, DOI
           <a :href="doiUrl(current.training_dataset.doi)" target="_blank" rel="noopener noreferrer">{{ current.training_dataset.doi }}</a>.
           The record will link to it.
+        </p>
+        <p v-else-if="current.kind === 'model' && sourcedDataset && proceedWithoutDatasetDoi" class="vfp-muted">
+          Trained on the Dataset “{{ sourcedDataset.title }}”. The record will cite the Dataset's source:
+          <a v-if="sourceDoi" :href="doiUrl(sourceDoi)" target="_blank" rel="noopener noreferrer">DOI {{ sourceDoi }}</a>
+          <a v-else-if="sourceLink" :href="sourceLink" target="_blank" rel="noopener noreferrer">{{ sourceLink }}</a>
+          <template v-else>{{ sourcedDataset.source?.name }}</template>.
         </p>
 
         <fieldset class="vfp-fieldset">
@@ -189,7 +218,7 @@
           </label>
         </fieldset>
 
-        <RefusalAlert v-if="refusal" :refusal="refusal" @switch="switchTo" />
+        <RefusalAlert v-if="refusal" :refusal="refusal" @switch="switchTo" @proceed="proceedAnyway" />
         <button type="submit" class="vfp-btn vfp-btn-primary" :disabled="previewing">
           {{ previewing ? 'Preparing the preview…' : 'Preview the deposit' }}
         </button>
@@ -244,7 +273,7 @@
           </fieldset>
         </template>
 
-        <RefusalAlert v-if="refusal" :refusal="refusal" @switch="switchTo" />
+        <RefusalAlert v-if="refusal" :refusal="refusal" @switch="switchTo" @proceed="proceedAnyway" />
         <div class="vfp-row">
           <button type="button" class="vfp-btn vfp-btn-secondary" :disabled="publishing" @click="backToDetails">Back to the details</button>
           <button v-if="previewData" type="button" class="vfp-btn vfp-btn-primary" :disabled="!canPublish" @click="publish">
@@ -262,7 +291,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { errorMessage, useAdapter, useConfig } from '../context'
-import { ACCESS_HINT, ACCESS_LABEL, KIND_LABEL, doiUrl, licenseTitle } from '../labels'
+import { ACCESS_HINT, ACCESS_LABEL, KIND_LABEL, doiUrl, httpsUrl, licenseTitle } from '../labels'
 import type {
   AccessLevel,
   Artefact,
@@ -276,6 +305,7 @@ import type {
   PublishingConfig,
   PublishingError,
   PublishRequest,
+  TrainingDatasetRef,
 } from '../types'
 import LoadError from './LoadError.vue'
 import PublishingOff from './PublishingOff.vue'
@@ -404,10 +434,26 @@ const { config, loading, error, reload } = useConfig(adapter, () => props.config
 
 const disabled = computed(() => disabledByBackend.value || (config.value !== null && !config.value.enabled))
 
-const blockedByDataset = computed(() => {
+/** The training Dataset of a Model, when it has no DOI on this platform. */
+const undoiedDataset = computed(() => {
   const a = current.value
   return a && a.kind === 'model' && a.training_dataset && !a.training_dataset.doi ? a.training_dataset : null
 })
+const hasSource = (d: TrainingDatasetRef) => Boolean(d.source && (d.source.url || d.source.doi))
+/** Uploaded here and not published: the Model must wait for it. */
+const blockedByDataset = computed(() => (undoiedDataset.value && !hasSource(undoiedDataset.value) ? undoiedDataset.value : null))
+/** Imported from elsewhere: it may have a DOI at its source, and the user may proceed citing it. */
+const sourcedDataset = computed(() => (undoiedDataset.value && hasSource(undoiedDataset.value) ? undoiedDataset.value : null))
+const sourceLink = computed(() => httpsUrl(sourcedDataset.value?.source?.url))
+const sourceDoi = computed(() => sourcedDataset.value?.source?.doi || null)
+const proceedWithoutDatasetDoi = ref(false)
+
+function proceedAnyway() {
+  proceedWithoutDatasetDoi.value = true
+  refusal.value = null
+  stage.value = 'details'
+  previewData.value = null
+}
 
 function isRequired(key: string) {
   return (config.value?.required_fields as string[] | undefined)?.includes(key) ?? false
@@ -460,6 +506,7 @@ function open(a: Artefact) {
   attestation.license = false
   attestation.rights = false
   attestation.personal_data = false
+  proceedWithoutDatasetDoi.value = false
 }
 
 watch(
@@ -530,6 +577,7 @@ function buildRequest(): PublishRequest {
     ...(access.value === 'restricted' ? { access_conditions: accessConditions.value.trim() } : {}),
     card: { text: cardText.value, approved: cardApproved.value },
     attestation: { ...attestation },
+    ...(proceedWithoutDatasetDoi.value ? { proceed_without_dataset_doi: true } : {}),
   }
 }
 
