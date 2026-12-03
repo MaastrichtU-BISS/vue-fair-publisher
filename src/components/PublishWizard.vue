@@ -439,7 +439,8 @@ const undoiedDataset = computed(() => {
   const a = current.value
   return a && a.kind === 'model' && a.training_dataset && !a.training_dataset.doi ? a.training_dataset : null
 })
-const hasSource = (d: TrainingDatasetRef) => Boolean(d.source && (d.source.url || d.source.doi))
+// As the server decides: an https page or a DOI at the source, else the Dataset must be published here first.
+const hasSource = (d: TrainingDatasetRef) => Boolean(d.source && (httpsUrl(d.source.url) || d.source.doi))
 /** Uploaded here and not published: the Model must wait for it. */
 const blockedByDataset = computed(() => (undoiedDataset.value && !hasSource(undoiedDataset.value) ? undoiedDataset.value : null))
 /** Imported from elsewhere: it may have a DOI at its source, and the user may proceed citing it. */

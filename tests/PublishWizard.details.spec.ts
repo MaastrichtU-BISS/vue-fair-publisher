@@ -199,13 +199,14 @@ describe('PublishWizard: a Model on an imported Dataset', () => {
     wrapper.unmount()
   })
 
-  it('does not link a source URL that is not https', async () => {
+  it('treats a source with neither an https page nor a DOI as no source, and links nothing', async () => {
     const unsafe = model({
       training_dataset: { id: 'ds-1', title: 'Dutch rent judgments', doi: null, source: { name: 'Elsewhere', url: 'javascript:alert(1)', doi: null } },
     })
     const { wrapper } = await mountWizard({ listArtefacts: vi.fn().mockResolvedValue([unsafe]) }, { kind: 'model', id: 'm-1' })
 
-    expect(wrapper.text()).toContain('imported from Elsewhere')
+    expect(wrapper.text()).toContain('Publish the training Dataset first')
+    expect(wrapper.text()).not.toContain('Proceed anyway')
     expect(wrapper.find('a[href^="javascript"]').exists()).toBe(false)
     wrapper.unmount()
   })
