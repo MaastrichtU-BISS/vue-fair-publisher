@@ -50,8 +50,8 @@
       <div v-else-if="sourcedDataset && !proceedWithoutDatasetDoi" class="vfp-alert vfp-alert-warning" role="status">
         <p>
           <strong>
-            This Model was trained on “{{ sourcedDataset.title }}”, imported from {{ sourcedDataset.source?.name || 'elsewhere' }}. It may
-            already have a DOI at its source.
+            This Model was trained on “{{ sourcedDataset.title }}”, imported from {{ sourcedDataset.source?.name || 'elsewhere' }}.
+            {{ sourceDoi ? 'It has a DOI at its source.' : 'It may already have a DOI at its source.' }}
           </strong>
         </p>
         <p v-if="sourceLink || sourceDoi">

@@ -194,6 +194,8 @@ describe('PublishWizard: a Model on an imported Dataset', () => {
     const { wrapper } = await mountWizard({ listArtefacts: vi.fn().mockResolvedValue([zenodoSourced]) }, { kind: 'model', id: 'm-1' })
 
     expect(wrapper.find('a[href="https://doi.org/10.5281/zenodo.42"]').exists()).toBe(true)
+    expect(wrapper.text()).toContain('It has a DOI at its source.')
+    expect(wrapper.text()).not.toContain('It may already have a DOI')
     wrapper.unmount()
   })
 
