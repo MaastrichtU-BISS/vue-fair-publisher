@@ -1,6 +1,6 @@
 {
   "name": "vue-fair-publisher",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Vue 3 components for publishing datasets and models to a research repository (Zenodo in v1) with FAIR metadata, through fair-publishing's HTTP API and a host-supplied adapter",
   "license": "MIT",
   "author": {

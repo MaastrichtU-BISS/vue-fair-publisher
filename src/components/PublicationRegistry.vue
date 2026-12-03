@@ -50,6 +50,9 @@
           <p v-if="p.related_dataset_doi" class="vfp-muted">
             Trained on Dataset <a :href="doiUrl(p.related_dataset_doi)" target="_blank" rel="noopener noreferrer">{{ p.related_dataset_doi }}</a>
           </p>
+          <p v-else-if="httpsUrl(p.related_dataset_url)" class="vfp-muted">
+            Trained on Dataset <a :href="httpsUrl(p.related_dataset_url)!" target="_blank" rel="noopener noreferrer">{{ p.related_dataset_url }}</a>
+          </p>
         </li>
       </ul>
     </template>
@@ -59,7 +62,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { errorMessage, useAdapter, useConfig } from '../context'
-import { ACCESS_LABEL, KIND_LABEL, doiUrl, licenseTitle } from '../labels'
+import { ACCESS_LABEL, KIND_LABEL, doiUrl, httpsUrl, licenseTitle } from '../labels'
 import type { ArtefactKind, Publication, PublishingAdapter, PublishingConfig } from '../types'
 import LoadError from './LoadError.vue'
 import PublishingOff from './PublishingOff.vue'

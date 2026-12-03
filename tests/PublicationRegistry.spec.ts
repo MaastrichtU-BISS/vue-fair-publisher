@@ -68,6 +68,24 @@ describe('PublicationRegistry', () => {
     wrapper.unmount()
   })
 
+  it("links a Model to its training Dataset's source when it cites no DOI", async () => {
+    const sourced = publication({
+      id: 'pub-4',
+      kind: 'model',
+      related_dataset_url: 'https://huggingface.co/datasets/lex/rent',
+    })
+    const unsafe = publication({ id: 'pub-5', kind: 'model', related_dataset_url: 'javascript:alert(1)' })
+    const { wrapper } = await mounted({ listPublications: vi.fn().mockResolvedValue([sourced, unsafe]) })
+
+    const [first, second] = items(wrapper)
+    const link = first.find('a[href="https://huggingface.co/datasets/lex/rent"]')
+    expect(link.exists()).toBe(true)
+    expect(first.text()).toContain('Trained on Dataset')
+    expect(link.attributes('rel')).toBe('noopener noreferrer')
+    expect(second.text()).not.toContain('Trained on Dataset')
+    wrapper.unmount()
+  })
+
   it("marks the user's own publications", async () => {
     const { wrapper } = await mounted()
     const [first, second] = items(wrapper)

@@ -57,6 +57,7 @@ const publication = {
   access: 'open',
   license: 'cc-by-4.0',
   related_dataset_doi: null,
+  related_dataset_url: null,
   published_at: '2026-11-06T10:00:00Z',
   mine: true,
 }

@@ -93,10 +93,15 @@ token is connected and all three attestations are confirmed.
 | `switch-artefact` | `{ kind: 'dataset', id }` | The user chose to publish a Model's training Dataset first. The wizard opens that Dataset itself when it is in `listArtefacts()`; listen to update your route. |
 
 A Model whose training Dataset has no DOI is not offered the form; the wizard
-explains that the Dataset must be published first. Backend refusals are shown
-by their message, with specific handling for `token_required` (shows
-`RepositoryToken`), `round_trip_failed` (shows `detail`; publishing is
-refused), `dataset_doi_required`, and `attestation_required` /
+explains that the Dataset must be published first. When that Dataset was
+imported from elsewhere (`training_dataset.source`), the wizard instead warns
+that it may already have a DOI at its source, links the source, and offers
+**Proceed anyway** (the requests then carry `proceed_without_dataset_doi: true`
+and the record cites the source) or publishing the Dataset here first. Backend
+refusals are shown by their message, with specific handling for
+`token_required` (shows `RepositoryToken`), `round_trip_failed` (shows
+`detail`; publishing is refused), `dataset_doi_required`,
+`dataset_source_doi_possible` (offers both choices), and `attestation_required` /
 `missing_fields` (highlights what is missing).
 
 ### `RepositoryToken`
@@ -120,7 +125,7 @@ shows "Sandbox" when `config.repository.sandbox` is true.
 
 The publications on this platform, searchable by text (`q`) and filterable by
 kind, with DOI and record links, access level, license, the training Dataset
-of a Model, and a "Yours" mark on the user's own.
+of a Model (its DOI, or the source page it was cited by), and a "Yours" mark on the user's own.
 
 | Prop | Type | |
 | --- | --- | --- |
@@ -175,7 +180,7 @@ metadata is in [`CITATION.cff`](CITATION.cff) (GitHub's "Cite this repository"
 button reads it); [`codemeta.json`](codemeta.json) carries the same metadata in
 CodeMeta form.
 
-> Chakravarthy, S. (2026). *vue-fair-publisher* (Version 0.1.0) [Computer software].
+> Chakravarthy, S. (2026). *vue-fair-publisher* (Version 0.2.0) [Computer software].
 > Maastricht University. https://github.com/shashankmc/vue-fair-publisher
 
 **DOI:** not yet assigned. Once the repository is connected to Zenodo, each

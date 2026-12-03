@@ -201,6 +201,30 @@ describe('PublishWizard: refusals from publish', () => {
     wrapper.unmount()
   })
 
+  it('dataset_source_doi_possible: shows the source and both choices; Proceed anyway sends the flag next time', async () => {
+    const source = { name: 'Hugging Face', url: 'https://huggingface.co/datasets/lex/rent', doi: null }
+    const { adapter, wrapper } = await refusedWith(
+      refusal('dataset_source_doi_possible', 'The Dataset this Model was trained on was imported from Hugging Face.', {
+        training_dataset: { id: 'ds-1', title: 'Dutch rent judgments', source },
+      }),
+      model({ training_dataset: null }),
+      { kind: 'model', id: 'm-1' },
+    )
+
+    const alert = wrapper.find('[role="alert"]')
+    expect(alert.text()).toContain('imported from Hugging Face')
+    expect(alert.find(`a[href="${source.url}"]`).exists()).toBe(true)
+    expect(button(wrapper, 'Publish the Dataset here first')).toBeDefined()
+
+    await click(wrapper, 'Proceed anyway')
+
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(adapter.preview).toHaveBeenCalledTimes(1)
+    await click(wrapper, 'Preview the deposit')
+    expect((adapter.preview as ReturnType<typeof vi.fn>).mock.calls[1][0].proceed_without_dataset_doi).toBe(true)
+    wrapper.unmount()
+  })
+
   it('attestation_required: highlights the statements still missing', async () => {
     const { wrapper } = await refusedWith(refusal('attestation_required', 'Confirm all three statements.', { missing: ['personal_data'] }))
 
